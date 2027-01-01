@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WELCOME 2027 — A New Timeline Begins</title>
+
+  <!-- Fonts: Cinzel for epic cinematic title, Inter for sleek UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS for minimal glassmorphic HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- GSAP 3.12.5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020807;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Cinematic vignette & subtle film atmosphere */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(2, 8, 7, 0) 40%,
+        rgba(1, 5, 4, 0.55) 78%,
+        rgba(0, 2, 2, 0.9) 100%
+      );
+    }
+
+    /* Top cinematic title overlay (Scene 4) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      opacity: 0;
+      transform: translateY(20px) scale(0.96);
+    }
+
+    .title-main {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(2.8rem, 9vw, 7.5rem);
+      line-height: 1.02;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(
+        115deg,
+        #b8f2d8 0%,
+        #ffd97d 22%,
+        #ffffff 45%,
+        #f5b041 65%,
+        #34d399 88%,
+        #fef08a 100%
+      );
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 28px rgba(52, 211, 153, 0.45))
+        drop-shadow(0 0 55px rgba(245, 176, 65, 0.35));
+      animation: shimmerSweep 5s linear infinite;
+    }
+
+    .title-sub {
+      margin-top: 1.1rem;
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(0.75rem, 1.8vw, 1.15rem);
+      font-weight: 400;
+      letter-spacing: 0.48em;
+      text-transform: uppercase;
+      color: rgba(209, 250, 229, 0.92);
+      text-shadow: 0 0 20px rgba(52, 211, 153, 0.65);
+    }
+
+    .title-year-line {
+      width: 0;
+      height: 1px;
+      margin-top: 1.25rem;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(52, 211, 153, 0.9),
+        rgba(255, 217, 125, 1),
+        rgba(52, 211, 153, 0.9),
+        transparent
+      );
+      box-shadow: 0 0 14px rgba(255, 217, 125, 0.8);
+    }
+
+    @keyframes shimmerSweep {
+      0% {
+        background-position: 200% center;
+      }
+      100% {
+        background-position: -200% center;
+      }
+    }
+
+    /* Lens flare bar sweep */
+    #flare-sweep {
+      position: fixed;
+      top: 50%;
+      left: -40%;
+      width: 45%;
+      height: 3px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(52, 211, 153, 0.6),
+        rgba(255, 245, 200, 1),
+        rgba(245, 176, 65, 0.7),
+        transparent
+      );
+      box-shadow: 0 0 25px 6px rgba(255, 230, 150, 0.55);
+      transform: translateY(-50%) rotate(-3deg);
+    }
+
+    /* Glassmorphic HUD */
+    #hud {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: min(94vw, 720px);
+      background: rgba(5, 18, 15, 0.58);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 9999px;
+      padding: 0.65rem 1.15rem;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #hud.idle {
+      opacity: 0.22;
+      transform: translateX(-50%) translateY(6px);
+    }
+
+    #hud:hover {
+      opacity: 1 !important;
+      transform: translateX(-50%) translateY(0) !important;
+    }
+
+    /* Custom progress range slider */
+    #progress-bar {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #progress-bar::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffd97d;
+      box-shadow: 0 0 10px rgba(255, 217, 125, 0.9), 0 0 18px rgba(52, 211, 153, 0.8);
+      border: 1.5px solid #ffffff;
+      cursor: pointer;
+    }
+
+    #progress-bar::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffd97d;
+      box-shadow: 0 0 10px rgba(255, 217, 125, 0.9);
+      border: 1.5px solid #ffffff;
+      cursor: pointer;
+    }
+
+    /* Top chapter badge */
+    #chapter-badge {
+      position: fixed;
+      top: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(209, 250, 229, 0.85);
+      background: rgba(4, 15, 13, 0.45);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      padding: 0.4rem 1.05rem;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.5s ease;
+    }
+
+    /* Mobile spacing adjustments */
+    @media (max-width: 640px) {
+      #hud {
+        border-radius: 1.25rem;
+        padding: 0.65rem 0.9rem;
+      }
+      .hud-btn-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Three.js WebGL Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Cinematic Vignette -->
+  <div class="vignette"></div>
+
+  <!-- Chapter Indicator -->
+  <div id="chapter-badge">I · Seed of 2027</div>
+
+  <!-- Cinematic Title Reveal (Scene 4) -->
+  <div id="title-overlay">
+    <h1 class="title-main">WELCOME<br />2027</h1>
+    <div id="title-line" class="title-year-line"></div>
+    <p class="title-sub">A New Timeline Begins</p>
+  </div>
+
+  <!-- Light Flare Sweep -->
+  <div id="flare-sweep"></div>
+
+  <!-- Glassmorphic Control HUD -->
+  <div id="hud" class="flex flex-wrap sm:flex-nowrap items-center gap-3">
+    <!-- Play / Pause -->
+    <button
+      id="btn-play"
+      type="button"
+      title="Play / Pause"
+      class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-400/30 border border-emerald-400/35 text-emerald-100 text-xs font-medium transition active:scale-95"
+    >
+      <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+      </svg>
+      <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+    </button>
+
+    <!-- Replay -->
+    <button
+      id="btn-replay"
+      type="button"
+      title="Replay from 0s"
+      class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-slate-200 text-xs font-medium transition active:scale-95"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 12a8 8 0 11-2.34-5.66L20 9" />
+      </svg>
+      <span class="hud-btn-label">Replay</span>
+    </button>
+
+    <!-- Scrub Progress Bar -->
+    <div class="flex-1 min-w-[140px] flex flex-col gap-1">
+      <input
+        id="progress-bar"
+        type="range"
+        min="0"
+        max="1000"
+        value="0"
+        aria-label="Timeline Progress"
+      />
+      <div class="flex justify-between text-[10px] tracking-wider uppercase text-emerald-100/55 px-0.5">
+        <span id="time-display">00:00 / 00:18</span>
+        <span id="chapter-short">Seed</span>
+      </div>
+    </div>
+
+    <!-- Launch Firework -->
+    <button
+      id="btn-firework"
+      type="button"
+      title="Launch Firework"
+      class="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100 text-xs font-semibold transition active:scale-95 whitespace-nowrap"
+    >
+      <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" />
+      </svg>
+      <span class="hud-btn-label">Firework</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. GLOBAL STATE & CONFIGURATION
+      // ============================================================
+      const TOTAL_DURATION = 18; // seconds for master GSAP timeline
+      const state = {
+        seedIntensity: 0,
+        treeGrowth: 0, // 0 -> 1 drives branch drawing + canopy glow
+        canopyBloom: 0,
+        ringPulse: 0,
+        fireworksActive: false,
+        autoFireworkTimer: 0,
+        cameraTargetX: 0,
+        cameraTargetY: 3.5,
+        cameraTargetZ: 18,
+        lookAtY: 2.5,
+        mouseX: 0,
+        mouseY: 0,
+        isPlaying: true,
+        isScrubbing: false
+      };
+
+      // DOM elements
+      const container = document.getElementById('canvas-container');
+      const titleOverlay = document.getElementById('title-overlay');
+      const titleLine = document.getElementById('title-line');
+      const flareSweep = document.getElementById('flare-sweep');
+      const chapterBadge = document.getElementById('chapter-badge');
+      const chapterShort = document.getElementById('chapter-short');
+      const timeDisplay = document.getElementById('time-display');
+      const progressBar = document.getElementById('progress-bar');
+      const hud = document.getElementById('hud');
+      const btnPlay = document.getElementById('btn-play');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnFirework = document.getElementById('btn-firework');
+
+      // ============================================================
+      // 2. THREE.JS SCENE, CAMERA, RENDERER
+      // ============================================================
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#020807');
+      scene.fog = new THREE.FogExp2('#03100d', 0.017);
+
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        220
+      );
+      camera.position.set(0, 3.5, 18);
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      // Subtle lighting to complement emissive additive meshes
+      const ambientLight = new THREE.AmbientLight(0x104030, 0.9);
+      scene.add(ambientLight);
+
+      const coreLight = new THREE.PointLight(0x34d399, 0, 55);
+      coreLight.position.set(0, 1.5, 2);
+      scene.add(coreLight);
+
+      const goldLight = new THREE.PointLight(0xfbbf24, 0, 65);
+      goldLight.position.set(0, 11, 5);
+      scene.add(goldLight);
+
+      // ============================================================
+      // 3. PROCEDURAL RADIAL GLOW TEXTURE (ZERO EXTERNAL IMAGES)
+      // ============================================================
+      function createGlowTexture(innerColor, midColor, outerColor) {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(
+          size / 2,
+          size / 2,
+          2,
+          size / 2,
+          size / 2,
+          size / 2
+        );
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(0.25, midColor);
+        grad.addColorStop(0.6, outerColor);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const emeraldGlowTex = createGlowTexture(
+        'rgba(255,255,255,1)',
+        'rgba(52,211,153,0.85)',
+        'rgba(6,78,59,0.22)'
+      );
+      const goldGlowTex = createGlowTexture(
+        'rgba(255,255,240,1)',
+        'rgba(251,191,36,0.9)',
+        'rgba(146,64,14,0.18)'
+      );
+      const sparkTex = createGlowTexture(
+        'rgba(255,255,255,1)',
+        'rgba(255,240,180,0.95)',
+        'rgba(255,200,100,0.0)'
+      );
+
+      // ============================================================
+      // 4. SCENE 1: COSMIC GROUND, SEED CORE & DUST PARTICLES
+      // ============================================================
+      // Reflective-feeling dark cosmic horizon plane
+      const groundGeo = new THREE.CircleGeometry(70, 64);
+      const groundMat = new THREE.MeshBasicMaterial({
+        color: 0x03110e,
+        transparent: true,
+        opacity: 0.92
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.05;
+      scene.add(ground);
+
+      // Glowing concentric ground rings (Loki timeline base)
+      const ringsGroup = new THREE.Group();
+      scene.add(ringsGroup);
+      const ringConfigs = [
+        { r: 2.2, color: 0x34d399, opacity: 0.7 },
+        { r: 4.5, color: 0x10b981, opacity: 0.45 },
+        { r: 8.0, color: 0xfbbf24, opacity: 0.35 },
+        { r: 12.5, color: 0x06b6d4, opacity: 0.25 }
+      ];
+      ringConfigs.forEach((cfg) => {
+        const geo = new THREE.RingGeometry(cfg.r - 0.06, cfg.r + 0.06, 96);
+        const mat = new THREE.MeshBasicMaterial({
+          color: cfg.color,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.y = 0.02;
+        mesh.userData.baseOpacity = cfg.opacity;
+        ringsGroup.add(mesh);
+      });
+
+      // The glowing Seed Core at the bottom center
+      const seedSpriteMat = new THREE.SpriteMaterial({
+        map: emeraldGlowTex,
+        color: 0xa7f3d0,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const seedSprite = new THREE.Sprite(seedSpriteMat);
+      seedSprite.position.set(0, 0.5, 0);
+      seedSprite.scale.set(1, 1, 1);
+      scene.add(seedSprite);
+
+      const seedGoldMat = new THREE.SpriteMaterial({
+        map: goldGlowTex,
+        color: 0xffe48f,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const seedGoldSprite = new THREE.Sprite(seedGoldMat);
+      seedGoldSprite.position.set(0, 0.5, 0);
+      seedGoldSprite.scale.set(0.6, 0.6, 0.6);
+      scene.add(seedGoldSprite);
+
+      // Horizontal light beam across the horizon
+      const horizonBeamGeo = new THREE.PlaneGeometry(60, 0.45);
+      const horizonBeamMat = new THREE.MeshBasicMaterial({
+        color: 0x6ee7b7,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const horizonBeam = new THREE.Mesh(horizonBeamGeo, horizonBeamMat);
+      horizonBeam.position.set(0, 0.45, -0.5);
+      scene.add(horizonBeam);
+
+      // Drifting Cosmic Dust / Starfield
+      const dustCount = 1200;
+      const dustPos = new Float32Array(dustCount * 3);
+      const dustColors = new Float32Array(dustCount * 3);
+      const cEmerald = new THREE.Color('#34d399');
+      const cGold = new THREE.Color('#ffd97d');
+      const cCyan = new THREE.Color('#22d3ee');
+
+      for (let i = 0; i < dustCount; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 90;
+        dustPos[i * 3 + 1] = Math.random() * 48;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 80 - 10;
+
+        const pick = Math.random();
+        const col = pick < 0.5 ? cEmerald : pick < 0.8 ? cGold : cCyan;
+        dustColors[i * 3] = col.r;
+        dustColors[i * 3 + 1] = col.g;
+        dustColors[i * 3 + 2] = col.b;
+      }
+
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      dustGeo.setAttribute('color', new THREE.BufferAttribute(dustColors, 3));
+      const dustMat = new THREE.PointsMaterial({
+        size: 0.42,
+        map: sparkTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      // ============================================================
+      // 5. SCENE 2: LOKI-INSPIRED YGGDRASIL TREE OF LIFE
+      // ============================================================
+      const treeGroup = new THREE.Group();
+      scene.add(treeGroup);
+
+      const branchMeshes = [];
+      const canopyPointsData = [];
+
+      /**
+       * Creates a twisting glowing timeline branch using CatmullRomCurve3 + TubeGeometry
+       * and stores index counts so we can smoothly "grow" it via drawRange.
+       */
+      function addBranch(points, radius, colorHex, order = 0) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tubularSegments = 48;
+        const radialSegments = 6;
+        const geo = new THREE.TubeGeometry(
+          curve,
+          tubularSegments,
+          radius,
+          radialSegments,
+          false
+        );
+        const totalIndices = geo.index ? geo.index.count : geo.attributes.position.count;
+        geo.setDrawRange(0, 0);
+
+        const mat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          totalIndices,
+          order, // staggered growth delay
+          curve
+        };
+        treeGroup.add(mesh);
+        branchMeshes.push(mesh);
+
+        // Save tip positions for radiant canopy leaf/spark particles
+        const tip = points[points.length - 1];
+        for (let k = 0; k < 22; k++) {
+          canopyPointsData.push({
+            x: tip.x + (Math.random() - 0.5) * 3.2,
+            y: tip.y + (Math.random() - 0.5) * 2.4,
+            z: tip.z + (Math.random() - 0.5) * 3.2,
+            color: k % 3 === 0 ? cGold : k % 3 === 1 ? cEmerald : cCyan
+          });
+        }
+      }
+
+      // Build twisted trunk strands (golden-emerald braid like Loki's citadel timelines)
+      const trunkStrands = 7;
+      for (let i = 0; i < trunkStrands; i++) {
+        const angleBase = (i / trunkStrands) * Math.PI * 2;
+        const pts = [];
+        const height = 10.5 + (i % 3) * 1.0;
+        for (let s = 0; s <= 10; s++) {
+          const t = s / 10;
+          const twist = angleBase + t * Math.PI * 1.65;
+          const spread = (1 - Math.sin(t * Math.PI * 0.85)) * 1.15 + (t > 0.6 ? (t - 0.6) * 2.4 : 0);
+          pts.push(
+            new THREE.Vector3(
+              Math.cos(twist) * spread,
+              t * height,
+              Math.sin(twist) * spread
+            )
+          );
+        }
+        const col = i % 3 === 0 ? 0xfbbf24 : i % 2 === 0 ? 0x34d399 : 0x22d3ee;
+        addBranch(pts, 0.14 - (i % 3) * 0.025, col, i * 0.02);
+      }
+
+      // Build sweeping roots gripping the cosmic ground
+      const rootCount = 12;
+      for (let i = 0; i < rootCount; i++) {
+        const angle = (i / rootCount) * Math.PI * 2 + Math.random() * 0.25;
+        const length = 5.5 + Math.random() * 4.5;
+        const pts = [
+          new THREE.Vector3(Math.cos(angle) * 0.6, 1.2, Math.sin(angle) * 0.6),
+          new THREE.Vector3(Math.cos(angle + 0.12) * length * 0.45, 0.35, Math.sin(angle + 0.12) * length * 0.45),
+          new THREE.Vector3(Math.cos(angle - 0.1) * length, 0.05, Math.sin(angle - 0.1) * length)
+        ];
+        const col = i % 2 === 0 ? 0x10b981 : 0xf59e0b;
+        addBranch(pts, 0.08, col, 0.08 + (i % 4) * 0.03);
+      }
+
+      // Build majestic upper canopy branches fanning into space
+      const mainBranches = 18;
+      for (let i = 0; i < mainBranches; i++) {
+        const angle = (i / mainBranches) * Math.PI * 2;
+        const startY = 7.2 + Math.random() * 2.8;
+        const reach = 4.5 + Math.random() * 4.8;
+        const tipY = startY + 2.8 + Math.random() * 3.8;
+        const swirl = angle + (i % 2 === 0 ? 0.45 : -0.45);
+
+        const pts = [
+          new THREE.Vector3(Math.cos(angle) * 0.5, startY - 0.8, Math.sin(angle) * 0.5),
+          new THREE.Vector3(
+            Math.cos(angle + 0.18) * reach * 0.45,
+            startY + 1.1,
+            Math.sin(angle + 0.18) * reach * 0.45
+          ),
+          new THREE.Vector3(
+            Math.cos(swirl) * reach * 0.82,
+            tipY - 0.6,
+            Math.sin(swirl) * reach * 0.82
+          ),
+          new THREE.Vector3(
+            Math.cos(swirl + 0.2) * reach,
+            tipY + (Math.random() - 0.3) * 1.2,
+            Math.sin(swirl + 0.2) * reach
+          )
+        ];
+        const col = i % 4 === 0 ? 0xffd97d : i % 3 === 0 ? 0x22d3ee : 0x34d399;
+        addBranch(pts, 0.065 + Math.random() * 0.035, col, 0.25 + (i / mainBranches) * 0.25);
+
+        // Secondary delicate timeline twigs
+        const subAngle = swirl + (Math.random() - 0.5) * 0.8;
+        const subStart = pts[2];
+        const subPts = [
+          subStart.clone(),
+          new THREE.Vector3(
+            subStart.x + Math.cos(subAngle) * 2.2,
+            subStart.y + 1.4,
+            subStart.z + Math.sin(subAngle) * 2.2
+          ),
+          new THREE.Vector3(
+            subStart.x + Math.cos(subAngle + 0.3) * 3.4,
+            subStart.y + 2.3,
+            subStart.z + Math.sin(subAngle + 0.3) * 3.4
+          )
+        ];
+        addBranch(subPts, 0.03, i % 2 === 0 ? 0xfef08a : 0x6ee7b7, 0.45 + Math.random() * 0.2);
+      }
+
+      // Canopy Leaf / Spark Particle Cloud
+      const canopyCount = canopyPointsData.length;
+      const canopyPos = new Float32Array(canopyCount * 3);
+      const canopyCol = new Float32Array(canopyCount * 3);
+      for (let i = 0; i < canopyCount; i++) {
+        canopyPos[i * 3] = canopyPointsData[i].x;
+        canopyPos[i * 3 + 1] = canopyPointsData[i].y;
+        canopyPos[i * 3 + 2] = canopyPointsData[i].z;
+        canopyCol[i * 3] = canopyPointsData[i].color.r;
+        canopyCol[i * 3 + 1] = canopyPointsData[i].color.g;
+        canopyCol[i * 3 + 2] = canopyPointsData[i].color.b;
+      }
+      const canopyGeo = new THREE.BufferGeometry();
+      canopyGeo.setAttribute('position', new THREE.BufferAttribute(canopyPos, 3));
+      canopyGeo.setAttribute('color', new THREE.BufferAttribute(canopyCol, 3));
+      const canopyMat = new THREE.PointsMaterial({
+        size: 0.65,
+        map: sparkTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const canopyParticles = new THREE.Points(canopyGeo, canopyMat);
+      treeGroup.add(canopyParticles);
+
+      // Radiant Canopy Halo behind the upper tree
+      const canopyHaloMat = new THREE.SpriteMaterial({
+        map: emeraldGlowTex,
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const canopyHalo = new THREE.Sprite(canopyHaloMat);
+      canopyHalo.position.set(0, 10.5, -2);
+      canopyHalo.scale.set(22, 16, 1);
+      treeGroup.add(canopyHalo);
+
+      // ============================================================
+      // 6. SCENE 3: 3D ROCKET CRACKERS & FIREWORKS SYSTEM
+      // ============================================================
+      const fireworkPalettes = [
+        [0xffd97d, 0xf59e0b, 0xffffff], // Gold / Amber
+        [0x34d399, 0x22d3ee, 0xd1fae5], // Emerald / Cyan
+        [0xf472b6, 0xc084fc, 0xfef08a], // Magenta / Violet / Gold
+        [0xfb923c, 0xfacc15, 0xfff7ed]  // Warm Amber / Sunset
+      ];
+
+      const rockets = [];
+      const bursts = [];
+
+      /**
+       * Launches a single glowing rocket streak from behind the tree
+       * that explodes into a vibrant 3D spherical burst.
+       */
+      function launchFirework(customX = null, customTargetY = null) {
+        const startX = customX !== null ? customX : (Math.random() - 0.5) * 26;
+        const startZ = -8 - Math.random() * 14;
+        const targetY = customTargetY !== null ? customTargetY : 13 + Math.random() * 10;
+        const palette = fireworkPalettes[Math.floor(Math.random() * fireworkPalettes.length)];
+
+        const rocketGeo = new THREE.BufferGeometry();
+        const trailLen = 14;
+        const positions = new Float32Array(trailLen * 3);
+        for (let i = 0; i < trailLen; i++) {
+          positions[i * 3] = startX;
+          positions[i * 3 + 1] = 0.2;
+          positions[i * 3 + 2] = startZ;
+        }
+        rocketGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        const rocketMat = new THREE.LineBasicMaterial({
+          color: palette[0],
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending
+        });
+
+        const line = new THREE.Line(rocketGeo, rocketMat);
+        scene.add(line);
+
+        rockets.push({
+          line,
+          x: startX,
+          y: 0.2,
+          z: startZ,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: 14 + Math.random() * 6,
+          targetY,
+          palette,
+          trailLen
+        });
+      }
+
+      /**
+       * Spawns a massive 3D radial firework explosion at (x, y, z).
+       */
+      function createBurst(x, y, z, palette) {
+        const count = 130;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = [];
+
+        const c1 = new THREE.Color(palette[0]);
+        const c2 = new THREE.Color(palette[1]);
+        const c3 = new THREE.Color(palette[2]);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = x;
+          positions[i * 3 + 1] = y;
+          positions[i * 3 + 2] = z;
+
+          // Spherical distribution
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = 3.5 + Math.random() * 8.5;
+
+          velocities.push({
+            x: Math.sin(phi) * Math.cos(theta) * speed,
+            y: Math.cos(phi) * speed,
+            z: Math.sin(phi) * Math.sin(theta) * speed
+          });
+
+          const pick = Math.random();
+          const col = pick < 0.45 ? c1 : pick < 0.8 ? c2 : c3;
+          colors[i * 3] = col.r;
+          colors[i * 3 + 1] = col.g;
+          colors[i * 3 + 2] = col.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.72,
+          map: sparkTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+
+        // Quick bright flash sprite at explosion center
+        const flashMat = new THREE.SpriteMaterial({
+          map: goldGlowTex,
+          color: palette[0],
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const flash = new THREE.Sprite(flashMat);
+        flash.position.set(x, y, z);
+        flash.scale.set(9, 9, 1);
+        scene.add(flash);
+
+        bursts.push({
+          points,
+          flash,
+          velocities,
+          life: 1.0,
+          decay: 0.42 + Math.random() * 0.18
+        });
+      }
+
+      // ============================================================
+      // 7. GSAP MASTER CINEMATIC TIMELINE (0s -> 18s)
+      // ============================================================
+      const masterTL = gsap.timeline({
+        paused: false,
+        onUpdate: syncTimelineUI
+      });
+
+      // Reset visual state cleanly before Scene 1
+      masterTL.set(titleOverlay, { opacity: 0, y: 20, scale: 0.96 });
+      masterTL.set(titleLine, { width: '0%' });
+      masterTL.set(flareSweep, { opacity: 0, left: '-40%' });
+
+      // ---- SCENE 1 (0s - 3.5s): Cosmic Ground & Seed of 2027 ----
+      masterTL.to(
+        state,
+        {
+          seedIntensity: 1,
+          duration: 2.2,
+          ease: 'power2.out'
+        },
+        0
+      );
+      masterTL.to(
+        horizonBeamMat,
+        {
+          opacity: 0.85,
+          duration: 1.4,
+          ease: 'power3.out'
+        },
+        0.8
+      );
+      masterTL.to(
+        horizonBeamMat,
+        {
+          opacity: 0.15,
+          duration: 2.2,
+          ease: 'power2.inOut'
+        },
+        2.3
+      );
+      masterTL.to(
+        state,
+        {
+          cameraTargetY: 3.0,
+          cameraTargetZ: 15.5,
+          lookAtY: 1.8,
+          duration: 3.5,
+          ease: 'power2.inOut'
+        },
+        0
+      );
+
+      // ---- SCENE 2 (3.5s - 9s): Loki Yggdrasil Tree of Life Rises ----
+      masterTL.to(
+        state,
+        {
+          treeGrowth: 1,
+          duration: 5.2,
+          ease: 'power2.inOut'
+        },
+        3.5
+      );
+      masterTL.to(
+        state,
+        {
+          canopyBloom: 1,
+          duration: 3.2,
+          ease: 'power2.out'
+        },
+        5.8
+      );
+      masterTL.to(
+        state,
+        {
+          cameraTargetY: 7.5,
+          cameraTargetZ: 24.5,
+          lookAtY: 6.2,
+          duration: 5.5,
+          ease: 'power2.inOut'
+        },
+        3.5
+      );
+
+      // ---- SCENE 3 (9s - 14s): Fireworks Explosion & Pullback ----
+      masterTL.call(
+        () => {
+          state.fireworksActive = true;
+          launchFirework(-8, 17);
+          launchFirework(8, 18);
+          setTimeout(() => launchFirework(0, 20), 450);
+          setTimeout(() => launchFirework(-13, 15), 950);
+          setTimeout(() => launchFirework(12, 16), 1300);
+        },
+        [],
+        9.0
+      );
+      masterTL.to(
+        state,
+        {
+          cameraTargetY: 9.2,
+          cameraTargetZ: 30,
+          lookAtY: 8.5,
+          duration: 5.0,
+          ease: 'power2.inOut'
+        },
+        9.0
+      );
+
+      // ---- SCENE 4 (14s - 18s): Cinematic Title Reveal ----
+      masterTL.to(
+        titleOverlay,
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 2.2,
+          ease: 'power3.out'
+        },
+        13.8
+      );
+      masterTL.to(
+        titleLine,
+        {
+          width: 'min(420px, 75vw)',
+          duration: 1.6,
+          ease: 'power2.out'
+        },
+        14.3
+      );
+      masterTL.fromTo(
+        flareSweep,
+        { left: '-45%', opacity: 0 },
+        {
+          left: '115%',
+          opacity: 0.95,
+          duration: 1.8,
+          ease: 'power2.inOut'
+        },
+        14.2
+      );
+      masterTL.to(
+        flareSweep,
+        {
+          opacity: 0,
+          duration: 0.5
+        },
+        15.6
+      );
+      masterTL.to(
+        {},
+        { duration: 0.1 },
+        TOTAL_DURATION
+      );
+
+      // ============================================================
+      // 8. UI SYNC, CONTROLS & AUTO-FADE HUD
+      // ============================================================
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `00:${String(s).padStart(2, '0')}`;
+      }
+
+      function syncTimelineUI() {
+        const t = Math.min(masterTL.time(), TOTAL_DURATION);
+        if (!state.isScrubbing) {
+          progressBar.value = Math.round((t / TOTAL_DURATION) * 1000);
+        }
+        timeDisplay.textContent = `${formatTime(t)} / ${formatTime(TOTAL_DURATION)}`;
+
+        if (t < 3.5) {
+          chapterBadge.textContent = 'I · Seed of 2027';
+          chapterShort.textContent = 'Seed';
+        } else if (t < 9.0) {
+          chapterBadge.textContent = 'II · Tree of Life';
+          chapterShort.textContent = 'Tree of Life';
+        } else if (t < 13.8) {
+          chapterBadge.textContent = 'III · Sky Fireworks';
+          chapterShort.textContent = 'Fireworks';
+        } else {
+          chapterBadge.textContent = 'IV · Welcome 2027';
+          chapterShort.textContent = 'Welcome 2027';
+        }
+      }
+
+      function updatePlayIcons() {
+        if (state.isPlaying) {
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+        } else {
+          iconPause.classList.add('hidden');
+          iconPlay.classList.remove('hidden');
+        }
+      }
+
+      btnPlay.addEventListener('click', () => {
+        if (masterTL.paused()) {
+          masterTL.play();
+          state.isPlaying = true;
+        } else {
+          masterTL.pause();
+          state.isPlaying = false;
+        }
+        updatePlayIcons();
+      });
+
+      btnReplay.addEventListener('click', () => {
+        state.fireworksActive = false;
+        state.seedIntensity = 0;
+        state.treeGrowth = 0;
+        state.canopyBloom = 0;
+        masterTL.restart();
+        state.isPlaying = true;
+        updatePlayIcons();
+      });
+
+      btnFirework.addEventListener('click', () => {
+        launchFirework((Math.random() - 0.5) * 24, 14 + Math.random() * 9);
+      });
+
+      progressBar.addEventListener('input', () => {
+        state.isScrubbing = true;
+        const targetTime = (progressBar.value / 1000) * TOTAL_DURATION;
+        masterTL.time(targetTime);
+        state.fireworksActive = targetTime >= 9.0;
+        syncTimelineUI();
+      });
+      progressBar.addEventListener('change', () => {
+        state.isScrubbing = false;
+      });
+
+      // Gentle auto-fade HUD on inactivity
+      let idleTimer = null;
+      function resetHudIdle() {
+        hud.classList.remove('idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          hud.classList.add('idle');
+        }, 3600);
+      }
+      window.addEventListener('mousemove', (e) => {
+        resetHudIdle();
+        state.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        state.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+      window.addEventListener('touchstart', resetHudIdle, { passive: true });
+      resetHudIdle();
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+
+      // ============================================================
+      // 9. MAIN ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Subtle camera mouse parallax + smooth cinematic follow
+        const targetCamX = state.cameraTargetX + state.mouseX * 1.8;
+        const targetCamY = state.cameraTargetY - state.mouseY * 0.9;
+        camera.position.x += (targetCamX - camera.position.x) * 0.04;
+        camera.position.y += (targetCamY - camera.position.y) * 0.04;
+        camera.position.z += (state.cameraTargetZ - camera.position.z) * 0.04;
+        camera.lookAt(0, state.lookAtY, 0);
+
+        // Pulse Seed Core & Rings
+        const pulse = 1 + Math.sin(elapsed * 4.0) * 0.14;
+        seedSpriteMat.opacity = state.seedIntensity * (0.95 - state.treeGrowth * 0.35);
+        seedSprite.scale.set(
+          (2.5 + state.seedIntensity * 4.2) * pulse,
+          (2.5 + state.seedIntensity * 4.2) * pulse,
+          1
+        );
+        seedGoldMat.opacity = state.seedIntensity * 0.9;
+        seedGoldSprite.scale.set(
+          (1.2 + state.seedIntensity * 2.2) * pulse,
+          (1.2 + state.seedIntensity * 2.2) * pulse,
+          1
+        );
+        coreLight.intensity = state.seedIntensity * 3.2;
+        goldLight.intensity = state.canopyBloom * 2.8;
+
+        ringsGroup.children.forEach((ring, idx) => {
+          ring.material.opacity =
+            ring.userData.baseOpacity *
+            state.seedIntensity *
+            (0.75 + 0.25 * Math.sin(elapsed * 2.2 + idx));
+        });
+
+        // Update Tree of Life branch draw ranges
+        for (let i = 0; i < branchMeshes.length; i++) {
+          const mesh = branchMeshes[i];
+          const localProgress = Math.max(
+            0,
+            Math.min(1, (state.treeGrowth - mesh.userData.order) / (1 - mesh.userData.order * 0.6))
+          );
+          const count = Math.floor(mesh.userData.totalIndices * localProgress);
+          mesh.geometry.setDrawRange(0, count);
+        }
+
+        // Slow majestic rotation of the tree & canopy shimmer
+        treeGroup.rotation.y = Math.sin(elapsed * 0.18) * 0.18 + elapsed * 0.04;
+        canopyMat.opacity = state.canopyBloom * (0.78 + Math.sin(elapsed * 2.5) * 0.12);
+        canopyHaloMat.opacity = state.canopyBloom * 0.42;
+
+        // Drift cosmic dust upward gently
+        dustPoints.rotation.y = elapsed * 0.015;
+
+        // Ambient continuous fireworks once Scene 3 starts
+        if (state.fireworksActive && state.isPlaying) {
+          state.autoFireworkTimer += dt;
+          if (state.autoFireworkTimer > 1.35) {
+            state.autoFireworkTimer = 0;
+            launchFirework();
+          }
+        }
+
+        // Update active rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.vy *= 0.992;
+
+          const posAttr = r.line.geometry.attributes.position;
+          for (let j = r.trailLen - 1; j > 0; j--) {
+            posAttr.setXYZ(
+              j,
+              posAttr.getX(j - 1),
+              posAttr.getY(j - 1),
+              posAttr.getZ(j - 1)
+            );
+          }
+          posAttr.setXYZ(0, r.x, r.y, r.z);
+          posAttr.needsUpdate = true;
+
+          if (r.y >= r.targetY || r.vy <= 2.5) {
+            createBurst(r.x, r.y, r.z, r.palette);
+            scene.remove(r.line);
+            r.line.geometry.dispose();
+            r.line.material.dispose();
+            rockets.splice(i, 1);
+          }
+        }
+
+        // Update active firework bursts
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.life -= b.decay * dt;
+
+          const posAttr = b.points.geometry.attributes.position;
+          for (let j = 0; j < b.velocities.length; j++) {
+            const v = b.velocities[j];
+            v.x *= 0.975;
+            v.y = v.y * 0.975 - 3.6 * dt; // gravity
+            v.z *= 0.975;
+
+            posAttr.setXYZ(
+              j,
+              posAttr.getX(j) + v.x * dt,
+              posAttr.getY(j) + v.y * dt,
+              posAttr.getZ(j) + v.z * dt
+            );
+          }
+          posAttr.needsUpdate = true;
+          b.points.material.opacity = Math.max(0, b.life);
+
+          // Fade burst flash quickly
+          b.flash.material.opacity = Math.max(0, (b.life - 0.65) * 2.5);
+
+          if (b.life <= 0) {
+            scene.remove(b.points);
+            scene.remove(b.flash);
+            b.points.geometry.dispose();
+            b.points.material.dispose();
+            b.flash.material.dispose();
+            bursts.splice(i, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
